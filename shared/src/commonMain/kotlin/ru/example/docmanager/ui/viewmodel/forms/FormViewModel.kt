@@ -122,8 +122,10 @@ abstract class FormViewModel<T : Document, S : FormState<T>>(
             try {
                 val document = documentFromStateOrReportError() ?: return@launch
                 documentProcessor.processSave(
-                    documentName = getString(documentName)
-                            + getString(Res.string.form_document_number_separator) + uiState.value.number,
+                    documentName = getString(
+                        Res.string.common_document_with_number,
+                        getString(documentName), uiState.value.number
+                    ),
                     documentResourceFile = getString(documentResource),
                     document = document,
                     onFailure = { msg ->
@@ -154,8 +156,10 @@ abstract class FormViewModel<T : Document, S : FormState<T>>(
             try {
                 val document = documentFromStateOrReportError() ?: return@launch
                 documentProcessor.processPrint(
-                    documentName = getString(documentName)
-                            + getString(Res.string.form_document_number_separator) + uiState.value.number,
+                    documentName = getString(
+                        Res.string.common_document_with_number,
+                        getString(documentName), uiState.value.number
+                    ),
                     documentResourceFile = getString(documentResource),
                     document = document,
                     onFailure = { msg ->

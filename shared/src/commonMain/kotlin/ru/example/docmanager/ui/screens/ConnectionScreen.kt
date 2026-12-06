@@ -51,6 +51,8 @@ fun ConnectionScreen(
     viewModel: ConnectionViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     if (state.isLoading) {
         LoadingBox(modifier = modifier)
@@ -59,6 +61,7 @@ fun ConnectionScreen(
 
     ConnectionContent(
         modifier = modifier,
+        snackbarHostState = snackbarHostState,
         connectionType = state.connectionType,
         onConnectionTypeChanged = viewModel::onConnectionTypeChanged,
         ip = state.ip,
@@ -70,8 +73,10 @@ fun ConnectionScreen(
         onConnectTriggered = {
             viewModel.connect(
                 onSuccess = onConnect,
-                onError = {
-                    // TODO: show error message
+                onError = { message ->
+                    scope.launch {
+                        snackbarHostState.showSnackbar(message)
+                    }
                 }
             )
         },
@@ -98,9 +103,9 @@ fun ConnectionContent(
     jdbcUrl: String = "",
     driver: String = "",
     username: String = "",
-    password: String = ""
+    password: String = "",
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val jdbcEmpty = stringResource(Res.string.connection_error_jdbc_empty)
     val ipEmpty = stringResource(Res.string.connection_error_ip_empty)
@@ -341,6 +346,7 @@ fun ConnectionOption(
 @Composable
 fun ConnectionScreenPreview() {
     ConnectionContent(
+        snackbarHostState = remember { SnackbarHostState() },
         onJdbcUrlChanged = { },
         onDriverChanged = { },
         onUsernameChanged = { },

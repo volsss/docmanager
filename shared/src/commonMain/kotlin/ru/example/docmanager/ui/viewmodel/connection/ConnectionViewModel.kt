@@ -173,6 +173,7 @@ class ConnectionViewModel(
                 if (it is CancellationException) {
                     ensureActive()
                 }
+                uiState.value = uiState.value.copy(isLoading = false)
                 onError(it.localizedMessage ?: getString(Res.string.connection_error_failed))
             }.onSuccess {
                 uiState.value = uiState.value.copy(isLoading = false, isConnected = true)
