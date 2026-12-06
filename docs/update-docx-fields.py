@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
+import zipfile
 
 import uno
 from com.sun.star.beans import PropertyValue
+
+
+WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
 def make_property(name, value):
@@ -15,6 +21,92 @@ def make_property(name, value):
     prop.Name = name
     prop.Value = value
     return prop
+
+
+def hide_grammar_errors(path):
+    settings_path = "word/settings.xml"
+    grammar_tag = f"{{{WORD_NS}}}hideGrammaticalErrors"
+    temporary_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, suffix=".docx", delete=False
+        ) as temporary_file:
+            temporary_path = pathlib.Path(temporary_file.name)
+
+        with zipfile.ZipFile(path, "r") as source:
+            settings_xml = source.read(settings_path)
+            settings = ET.fromstring(settings_xml)
+            if settings.tag != f"{{{WORD_NS}}}settings":
+                raise RuntimeError(f"Unexpected settings XML in {path}")
+
+            grammar_setting = settings.find(grammar_tag)
+            setting_is_enabled = grammar_setting is not None and grammar_setting.get(
+                f"{{{WORD_NS}}}val", "true"
+            ).lower() not in {"false", "0", "off"}
+
+            if not setting_is_enabled:
+                if grammar_setting is None:
+                    match = re.search(
+                        rb"<(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
+                        rb"doNotTrackMoves\b",
+                        settings_xml,
+                    )
+                    if match is None:
+                        match = re.search(
+                            rb"<(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
+                            rb"defaultTabStop\b",
+                            settings_xml,
+                        )
+                    if match is None:
+                        match = re.search(
+                            rb"</(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
+                            rb"settings\s*>",
+                            settings_xml,
+                        )
+                else:
+                    match = re.search(
+                        rb"<(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
+                        rb"hideGrammaticalErrors\b[^>]*/>",
+                        settings_xml,
+                    )
+
+                if match is None:
+                    raise RuntimeError(f"Could not update grammar settings in {path}")
+
+                setting_xml = (
+                    b"<"
+                    + match.group("prefix")
+                    + b"hideGrammaticalErrors/>"
+                )
+                if grammar_setting is None:
+                    settings_xml = (
+                        settings_xml[: match.start()]
+                        + setting_xml
+                        + settings_xml[match.start() :]
+                    )
+                else:
+                    settings_xml = (
+                        settings_xml[: match.start()]
+                        + setting_xml
+                        + settings_xml[match.end() :]
+                    )
+
+                with zipfile.ZipFile(temporary_path, "w") as target:
+                    target.comment = source.comment
+                    for entry in source.infolist():
+                        contents = (
+                            settings_xml
+                            if entry.filename == settings_path
+                            else source.read(entry)
+                        )
+                        target.writestr(entry, contents)
+
+        if not setting_is_enabled:
+            temporary_path.replace(path)
+    finally:
+        if temporary_path is not None and temporary_path.exists():
+            temporary_path.unlink()
 
 
 def connect_to_office(process, port):
@@ -70,6 +162,9 @@ def update_document(desktop, context, path):
         print(f"Updated and saved: {path}")
     finally:
         document.close(True)
+
+    hide_grammar_errors(path)
+    print(f"Hidden grammar error indicators: {path}")
 
 
 def main():
