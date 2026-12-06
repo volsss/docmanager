@@ -16,6 +16,64 @@ from com.sun.star.beans import PropertyValue
 WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
+def serialize_xml_preserving_namespaces(root, original_xml):
+    serialized = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+    def root_tag_bounds(xml):
+        start = 0
+        while True:
+            start = xml.find(b"<", start)
+            if start == -1:
+                raise RuntimeError("XML document has no root element")
+            if xml[start + 1 : start + 2] not in {b"?", b"!"}:
+                break
+            start += 1
+
+        quote = None
+        for end in range(start + 1, len(xml)):
+            char = xml[end : end + 1]
+            if quote is not None:
+                if char == quote:
+                    quote = None
+            elif char in {b"'", b'"'}:
+                quote = char
+            elif char == b">":
+                return start, end + 1
+
+        raise RuntimeError("XML root element is not closed")
+
+    def namespace_declarations(root_tag):
+        return {
+            prefix or b"": uri
+            for prefix, _, uri in re.findall(
+                rb"\s+xmlns(?::([A-Za-z_][A-Za-z0-9_.-]*))?\s*=\s*([\"'])(.*?)\2",
+                root_tag,
+            )
+        }
+
+    original_start, original_end = root_tag_bounds(original_xml)
+    serialized_start, serialized_end = root_tag_bounds(serialized)
+    original_root = original_xml[original_start:original_end]
+    serialized_root = serialized[serialized_start:serialized_end]
+    original_namespaces = namespace_declarations(original_root)
+    serialized_namespaces = namespace_declarations(serialized_root)
+    missing = b"".join(
+        b" xmlns"
+        + (b":" + prefix if prefix else b"")
+        + b'="'
+        + uri
+        + b'"'
+        for prefix, uri in original_namespaces.items()
+        if prefix not in serialized_namespaces
+    )
+
+    if not missing:
+        return serialized
+
+    updated_root = serialized_root[:-1] + missing + b">"
+    return serialized[:serialized_start] + updated_root + serialized[serialized_end:]
+
+
 def make_property(name, value):
     prop = PropertyValue()
     prop.Name = name
@@ -23,10 +81,58 @@ def make_property(name, value):
     return prop
 
 
-def hide_grammar_errors(path):
-    settings_path = "word/settings.xml"
-    grammar_tag = f"{{{WORD_NS}}}hideGrammaticalErrors"
+def suppress_proofing(path):
+    run_tag = f"{{{WORD_NS}}}r"
+    run_properties_tag = f"{{{WORD_NS}}}rPr"
+    no_proof_tag = f"{{{WORD_NS}}}noProof"
+    proof_error_tag = f"{{{WORD_NS}}}proofErr"
+    value_tag = f"{{{WORD_NS}}}val"
+    run_property_order = [
+        "rStyle",
+        "rFonts",
+        "b",
+        "bCs",
+        "i",
+        "iCs",
+        "caps",
+        "smallCaps",
+        "strike",
+        "dstrike",
+        "outline",
+        "shadow",
+        "emboss",
+        "imprint",
+        "noProof",
+        "snapToGrid",
+        "vanish",
+        "webHidden",
+        "color",
+        "spacing",
+        "w",
+        "kern",
+        "position",
+        "sz",
+        "szCs",
+        "highlight",
+        "u",
+        "effect",
+        "bdr",
+        "shd",
+        "fitText",
+        "vertAlign",
+        "rtl",
+        "cs",
+        "em",
+        "lang",
+        "eastAsianLayout",
+        "specVanish",
+        "oMath",
+        "rPrChange",
+    ]
+    property_order = {name: index for index, name in enumerate(run_property_order)}
+    no_proof_order = property_order["noProof"]
     temporary_path = None
+    changed = False
 
     try:
         with tempfile.NamedTemporaryFile(
@@ -35,74 +141,71 @@ def hide_grammar_errors(path):
             temporary_path = pathlib.Path(temporary_file.name)
 
         with zipfile.ZipFile(path, "r") as source:
-            settings_xml = source.read(settings_path)
-            settings = ET.fromstring(settings_xml)
-            if settings.tag != f"{{{WORD_NS}}}settings":
-                raise RuntimeError(f"Unexpected settings XML in {path}")
+            with zipfile.ZipFile(temporary_path, "w") as target:
+                target.comment = source.comment
+                for entry in source.infolist():
+                    contents = source.read(entry)
+                    if entry.filename.startswith("word/") and entry.filename.endswith(
+                        ".xml"
+                    ):
+                        for prefix, namespace in re.findall(
+                            rb"xmlns(?::([A-Za-z_][A-Za-z0-9_.-]*))?=['\"]([^'\"]+)['\"]",
+                            contents,
+                        ):
+                            if prefix == b"xml" or re.fullmatch(rb"ns\d+", prefix):
+                                continue
+                            ET.register_namespace(
+                                prefix.decode("ascii"), namespace.decode("utf-8")
+                            )
 
-            grammar_setting = settings.find(grammar_tag)
-            setting_is_enabled = grammar_setting is not None and grammar_setting.get(
-                f"{{{WORD_NS}}}val", "true"
-            ).lower() not in {"false", "0", "off"}
-
-            if not setting_is_enabled:
-                if grammar_setting is None:
-                    match = re.search(
-                        rb"<(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
-                        rb"doNotTrackMoves\b",
-                        settings_xml,
-                    )
-                    if match is None:
-                        match = re.search(
-                            rb"<(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
-                            rb"defaultTabStop\b",
-                            settings_xml,
+                        parser = ET.XMLParser(
+                            target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
                         )
-                    if match is None:
-                        match = re.search(
-                            rb"</(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
-                            rb"settings\s*>",
-                            settings_xml,
-                        )
-                else:
-                    match = re.search(
-                        rb"<(?P<prefix>(?:[A-Za-z_][A-Za-z0-9_.-]*:)?)"
-                        rb"hideGrammaticalErrors\b[^>]*/>",
-                        settings_xml,
-                    )
+                        root = ET.fromstring(contents, parser=parser)
+                        part_changed = False
+                        for parent in root.iter():
+                            for child in list(parent):
+                                if child.tag == proof_error_tag:
+                                    parent.remove(child)
+                                    part_changed = True
 
-                if match is None:
-                    raise RuntimeError(f"Could not update grammar settings in {path}")
+                        for run in root.iter(run_tag):
+                            run_properties = run.find(run_properties_tag)
+                            if run_properties is None:
+                                run_properties = ET.Element(run_properties_tag)
+                                run.insert(0, run_properties)
 
-                setting_xml = (
-                    b"<"
-                    + match.group("prefix")
-                    + b"hideGrammaticalErrors/>"
-                )
-                if grammar_setting is None:
-                    settings_xml = (
-                        settings_xml[: match.start()]
-                        + setting_xml
-                        + settings_xml[match.start() :]
-                    )
-                else:
-                    settings_xml = (
-                        settings_xml[: match.start()]
-                        + setting_xml
-                        + settings_xml[match.end() :]
-                    )
+                            no_proof = run_properties.find(no_proof_tag)
+                            if no_proof is not None:
+                                value = no_proof.get(value_tag)
+                                if value is not None and value.lower() in {
+                                    "false",
+                                    "0",
+                                    "off",
+                                }:
+                                    no_proof.set(value_tag, "1")
+                                    part_changed = True
+                                continue
 
-                with zipfile.ZipFile(temporary_path, "w") as target:
-                    target.comment = source.comment
-                    for entry in source.infolist():
-                        contents = (
-                            settings_xml
-                            if entry.filename == settings_path
-                            else source.read(entry)
-                        )
-                        target.writestr(entry, contents)
+                            no_proof = ET.Element(no_proof_tag)
+                            insert_at = len(run_properties)
+                            for index, prop in enumerate(run_properties):
+                                prop_name = prop.tag.rsplit("}", 1)[-1]
+                                if property_order.get(prop_name, -1) > no_proof_order:
+                                    insert_at = index
+                                    break
+                            run_properties.insert(insert_at, no_proof)
+                            part_changed = True
 
-        if not setting_is_enabled:
+                        if part_changed:
+                            contents = serialize_xml_preserving_namespaces(
+                                root, contents
+                            )
+                            changed = True
+
+                    target.writestr(entry, contents)
+
+        if changed:
             temporary_path.replace(path)
     finally:
         if temporary_path is not None and temporary_path.exists():
@@ -163,8 +266,8 @@ def update_document(desktop, context, path):
     finally:
         document.close(True)
 
-    hide_grammar_errors(path)
-    print(f"Hidden grammar error indicators: {path}")
+    suppress_proofing(path)
+    print(f"Skipped spelling and grammar checks: {path}")
 
 
 def main():
