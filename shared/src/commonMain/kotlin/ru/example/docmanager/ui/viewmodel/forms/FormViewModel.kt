@@ -15,7 +15,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import docmanager.shared.generated.resources.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,17 +45,24 @@ abstract class FormViewModel<T : Document, S : FormState<T>>(
 
     abstract fun setLoading(loading: Boolean)
 
+    private suspend fun documentFromStateOrReportError(): T? {
+        var errorMessage: String? = null
+        val document = uiState.value.toDocument { errorMessage = it }
+        if (document == null) {
+            _events.emit(
+                FormEvent.Error(
+                    errorMessage ?: getString(Res.string.form_error_empty_required)
+                )
+            )
+        }
+        return document
+    }
+
     fun onSaveDocument() {
         viewModelScope.launch {
             setLoading(true)
-            val document = uiState.value.toDocument(null)
-                ?: run {
-                    setLoading(false)
-                    _events.emit(FormEvent.Status(getString(Res.string.form_error_empty_required)))
-                    return@launch
-                }
-
-            runCatching {
+            try {
+                val document = documentFromStateOrReportError() ?: return@launch
                 if (uiState.value.isEditing) {
                     repository.updateDocument(document)
                     _events.emit(FormEvent.DocumentUpdated)
@@ -64,70 +70,57 @@ abstract class FormViewModel<T : Document, S : FormState<T>>(
                     _events.emit(FormEvent.DocumentSaved(repository.createDocument(document)))
                 }
                 _events.emit(FormEvent.Status(getString(Res.string.form_saved)))
-            }.onFailure { e ->
-                if (e is CancellationException) {
-                    ensureActive()
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_saving)))
+            } finally {
+                setLoading(false)
             }
-            setLoading(false)
         }
     }
 
     fun onSaveAsNewDocument() {
         viewModelScope.launch {
             setLoading(true)
-            val document = uiState.value.toDocument(null)
-                ?: run {
-                    setLoading(false)
-                    return@launch
-                }
-
-            runCatching {
+            try {
+                val document = documentFromStateOrReportError() ?: return@launch
                 val newDocument = repository.createDocument(document)
                 _events.emit(FormEvent.Status(getString(Res.string.form_saved_as_new)))
                 _events.emit(FormEvent.DocumentSaved(newDocument))
-            }.onFailure { e ->
-                if (e is CancellationException) {
-                    ensureActive()
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_saving)))
+            } finally {
+                setLoading(false)
             }
-            setLoading(false)
         }
     }
 
     fun onDeleteDocument() {
         viewModelScope.launch {
             setLoading(true)
-            val docId = uiState.value.documentId ?: run {
-                setLoading(false)
-                return@launch
-            }
-            runCatching {
+            try {
+                val docId = uiState.value.documentId ?: return@launch
                 repository.deleteDocument(docId)
                 _events.emit(FormEvent.Status(getString(Res.string.form_deleted)))
                 _events.emit(FormEvent.DocumentDeleted)
-            }.onFailure { e ->
-                if (e is CancellationException) {
-                    ensureActive()
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_deleting)))
+            } finally {
+                setLoading(false)
             }
-            setLoading(false)
         }
     }
 
     fun onExportToFile() {
         viewModelScope.launch {
             setLoading(true)
-            val document = uiState.value.toDocument(null)
-                ?: run {
-                    setLoading(false)
-                    return@launch
-                }
-
-            runCatching {
+            try {
+                val document = documentFromStateOrReportError() ?: return@launch
                 documentProcessor.processSave(
                     documentName = getString(documentName)
                             + getString(Res.string.form_document_number_separator) + uiState.value.number,
@@ -145,26 +138,21 @@ abstract class FormViewModel<T : Document, S : FormState<T>>(
                         }
                     }
                 )
-            }.onFailure { e ->
-                if (e is CancellationException) {
-                    ensureActive()
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_exporting)))
+            } finally {
+                setLoading(false)
             }
-            setLoading(false)
         }
     }
 
     fun onPrintDocument() {
         viewModelScope.launch {
             setLoading(true)
-            val document = uiState.value.toDocument(null)
-                ?: run {
-                    setLoading(false)
-                    return@launch
-                }
-
-            runCatching {
+            try {
+                val document = documentFromStateOrReportError() ?: return@launch
                 documentProcessor.processPrint(
                     documentName = getString(documentName)
                             + getString(Res.string.form_document_number_separator) + uiState.value.number,
@@ -182,13 +170,13 @@ abstract class FormViewModel<T : Document, S : FormState<T>>(
                         }
                     }
                 )
-            }.onFailure { e ->
-                if (e is CancellationException) {
-                    ensureActive()
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_printing)))
+            } finally {
+                setLoading(false)
             }
-            setLoading(false)
         }
     }
 }

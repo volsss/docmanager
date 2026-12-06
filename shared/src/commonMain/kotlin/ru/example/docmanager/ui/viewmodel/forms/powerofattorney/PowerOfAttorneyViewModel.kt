@@ -17,6 +17,7 @@ import docmanager.shared.generated.resources.document_power_of_attorney
 import docmanager.shared.generated.resources.document_power_of_attorney_resource
 import docmanager.shared.generated.resources.form_error_failed_init
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -190,6 +191,10 @@ class PowerOfAttorneyViewModel(
                         _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_init)))
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_init)))
             } finally {
                 setLoading(false)
             }
