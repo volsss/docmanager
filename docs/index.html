@@ -27,6 +27,7 @@
 <div id="app"></div>
 <script>
   window.$docsify = {
+    themeColor: "#42b948",
     name: 'docmanager',
     auto2top: true,
     loadSidebar: true,
@@ -42,15 +43,21 @@
       crossChapter: true,
       crossChapterText: true,
     },
+    timeUpdater: {
+      text: "<div align='left' width='200px' style='color:gray;font-size:16px'>Изменено {docsify-updated}</div>",
+      formatUpdated: "{DD}.{MM}.{YYYY} в {HH}:{mm}",
+      whereToPlace: "bottom",
+    },
   }
 </script>
 
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Cascadia+Code:ital,wght@0,200..700;1,200..700&display=swap');
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV@100..900,0&display=swap');
 
   :root {
-    --font-family      : 'Cascadia Code', monospace;
+    --font-family      : 'Geologica', sans-serif;
     --font-family-mono : 'Cascadia Code', monospace;
   }
 </style>
@@ -73,5 +80,6 @@
 <script src="//cdn.jsdelivr.net/npm/prismjs@1/components/prism-bash.min.js"></script>
 <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/search.min.js"></script>
 <script src="//cdn.jsdelivr.net/npm/docsify-pagination/dist/docsify-pagination.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docsify-updated/src/time-updater.min.js"></script>
 </body>
 </html>
