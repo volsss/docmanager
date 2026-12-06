@@ -13,7 +13,10 @@ package ru.example.docmanager.domain.document
 
 import org.apache.poi.xwpf.usermodel.XWPFDocument
 import org.apache.poi.xwpf.usermodel.XWPFParagraph
+import org.apache.poi.xwpf.usermodel.XWPFTable
+import org.apache.poi.xwpf.usermodel.XWPFTableRow
 import org.jetbrains.compose.resources.getString
+import ru.example.docmanager.domain.document.body.BodyFieldType
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -22,6 +25,20 @@ object DocumentEngine {
 
     private val templateCache = ConcurrentHashMap<String, ByteArray>()
     private val placeholderRegex = Regex("""\{\{([^{}]+)\}\}""")
+    private val bodyMarkerRegex = Regex("""\{\{body:([^{}]+)\}\}""")
+
+    private data class BodyMarker(
+        val fieldType: BodyFieldType,
+        val token: String,
+        val columnIndex: Int
+    )
+
+    private data class BodyMarkerRow(
+        val table: XWPFTable,
+        val row: XWPFTableRow,
+        val rowIndex: Int,
+        val markers: List<BodyMarker>
+    )
 
     fun getTemplateBytes(resourcePath: String, loader: (String) -> InputStream?): ByteArray? {
         val cleanPath = resourcePath.removePrefix("/")
@@ -42,19 +59,15 @@ object DocumentEngine {
         document: Document
     ) {
         val headReplacements = document.header.toMap().mapKeys { it.key.placeholder }
-        val bodyParts = if (document is WithBody<*>) {
-            document.body.toMapByColumns().mapKeys { getString(it.key.stringResource) }
-        } else {
-            null
-        }
+        val bodyParts = (document as? WithBody<*>)?.body?.toMapByColumns()
         processDocument(input, output, headReplacements, bodyParts)
     }
 
-    fun processDocument(
+    suspend fun processDocument(
         input: InputStream,
         output: OutputStream,
         headReplacements: Map<String, String>,
-        bodyParts: Map<String, List<String>>?
+        bodyParts: Map<BodyFieldType, List<String>>?
     ) {
         XWPFDocument(input).use { doc ->
             if (headReplacements.isNotEmpty()) {
@@ -68,7 +81,7 @@ object DocumentEngine {
                     }
                 }
             }
-            if (!bodyParts.isNullOrEmpty()) {
+            if (bodyParts != null) {
                 processBodyParts(doc, bodyParts)
             }
             doc.write(output)
@@ -166,41 +179,59 @@ object DocumentEngine {
         }
     }
 
-    private fun processBodyParts(document: XWPFDocument, bodyParts: Map<String, List<String>>) {
-        if (bodyParts.isEmpty()) return
+    private suspend fun processBodyParts(
+        document: XWPFDocument,
+        bodyParts: Map<BodyFieldType, List<String>>
+    ) {
+        val markerRows = document.tables.flatMap { table ->
+            table.rows.mapIndexedNotNull { rowIndex, row ->
+                val markers = row.tableCells.flatMapIndexed { columnIndex, cell ->
+                    bodyMarkerRegex.findAll(cell.text).map { match ->
+                        val templateKey = match.groupValues[1]
+                        val fieldType = BodyFieldType.entries.firstOrNull { it.templateKey == templateKey }
+                            ?: throw IllegalArgumentException("Неизвестный маркер тела документа: ${match.value}")
+                        BodyMarker(fieldType, match.value, columnIndex)
+                    }.toList()
+                }
+                if (markers.isEmpty()) null else BodyMarkerRow(table, row, rowIndex, markers)
+            }
+        }
+
+        require(markerRows.isNotEmpty()) { "В DOCX-шаблоне не найдены маркеры {{body:...}}" }
+        require(markerRows.size == 1) { "Маркеры тела документа должны находиться в одной строке одной таблицы" }
+
+        val markerRow = markerRows.single()
+        val duplicateFields = markerRow.markers.groupBy { it.fieldType }.filterValues { it.size > 1 }.keys
+        require(duplicateFields.isEmpty()) {
+            "В DOCX-шаблоне повторяются маркеры: ${duplicateFields.joinToString { it.templateKey }}"
+        }
+
+        val duplicateColumns = markerRow.markers.groupBy { it.columnIndex }.filterValues { it.size > 1 }.keys
+        require(duplicateColumns.isEmpty()) { "В ячейке таблицы указан более чем один маркер тела документа" }
+
+        val missingFields = bodyParts.keys - markerRow.markers.map { it.fieldType }.toSet()
+        require(missingFields.isEmpty()) {
+            "В DOCX-шаблоне отсутствуют маркеры: ${missingFields.joinToString { it.templateKey }}"
+        }
+
+        val markerReplacements = markerRow.markers.associate { marker ->
+            marker.token to getString(marker.fieldType.stringResource)
+        }
+        val preparedMarkers = prepareReplacements(markerReplacements)
+        markerRow.row.tableCells.forEach { cell ->
+            cell.paragraphs.forEach { it.replacePlaceholders(preparedMarkers) }
+        }
+
         val maxRows = bodyParts.values.maxOfOrNull { it.size } ?: 0
         if (maxRows == 0) return
 
-        val normalizedBodyParts = bodyParts.entries.map { entry ->
-            val cleanKey = entry.key.trim()
-            val noSpacesKey = cleanKey.replace(" ", "")
-            Triple(cleanKey, noSpacesKey, entry.value)
-        }
-
-        val table = document.tables.firstOrNull { t ->
-            if (t.rows.isEmpty()) return@firstOrNull false
-            val headerRowText = t.rows[0].tableCells.joinToString(" ") { it.text }
-            normalizedBodyParts.any { (cleanKey, _, _) ->
-                headerRowText.contains(cleanKey, ignoreCase = true)
-            }
-        } ?: document.tables.getOrNull(1) ?: return
-
-        val headerCells = table.rows[0].tableCells
+        val table = markerRow.table
+        val headerCells = markerRow.row.tableCells
         val columnData = Array(headerCells.size) { colIdx ->
-            val cellRawText = headerCells[colIdx].text
-            val cellText = cellRawText.replace("\r", " ").replace("\n", " ").trim()
-            val cellTextNoSpaces = cellText.replace(" ", "")
-
-            val matchedValue = normalizedBodyParts.firstOrNull { (cleanKey, noSpacesKey, _) ->
-                cellText.contains(cleanKey, ignoreCase = true) ||
-                        cleanKey.contains(cellText, ignoreCase = true) ||
-                        cellTextNoSpaces.equals(noSpacesKey, ignoreCase = true)
-            }?.third
-
-            matchedValue ?: bodyParts.values.elementAtOrNull(colIdx) ?: emptyList()
+            markerRow.markers.firstOrNull { it.columnIndex == colIdx }?.let { bodyParts[it.fieldType] } ?: emptyList()
         }
 
-        val startRowIdx = if (table.rows.size > 2) 2 else table.rows.size
+        val startRowIdx = if (table.rows.size > markerRow.rowIndex + 2) markerRow.rowIndex + 2 else table.rows.size
 
         var templateFont: String? = null
         var templateSize: Double? = null

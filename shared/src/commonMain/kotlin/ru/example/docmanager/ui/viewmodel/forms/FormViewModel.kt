@@ -142,8 +142,17 @@ abstract class FormViewModel<T : Document, S : FormState<T>>(
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                _events.emit(FormEvent.Error(getString(Res.string.form_error_failed_exporting)))
+            } catch (e: Exception) {
+                _events.emit(
+                    FormEvent.Error(
+                        if (e.message != null)
+                            getString(
+                                Res.string.form_error_failed_exporting_details,
+                                e.message!!
+                            )
+                        else getString(Res.string.form_error_failed_exporting)
+                    )
+                )
             } finally {
                 setLoading(false)
             }

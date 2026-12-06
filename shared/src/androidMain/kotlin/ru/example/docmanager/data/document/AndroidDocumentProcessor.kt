@@ -18,11 +18,11 @@ import android.os.Environment
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.getString
 import ru.example.docmanager.domain.document.Document
 import ru.example.docmanager.domain.document.DocumentEngine
 import ru.example.docmanager.domain.document.DocumentProcessor
 import ru.example.docmanager.domain.document.WithBody
+import ru.example.docmanager.domain.document.body.BodyFieldType
 import java.io.*
 
 class AndroidDocumentProcessor(
@@ -41,10 +41,7 @@ class AndroidDocumentProcessor(
                 documentName
             else "$documentName.docx"
         val headReplacements = document.header.toMap().mapKeys { it.key.placeholder }
-        val bodyParts =
-            if (document is WithBody<*>) document.body.toMapByColumns().mapKeys {
-                getString(it.key.stringResource)
-            } else null
+        val bodyParts = (document as? WithBody<*>)?.body?.toMapByColumns()
 
         val generatedBytes = generateDocumentBytes(documentResourceFile, headReplacements, bodyParts)
         if (generatedBytes == null || generatedBytes.isEmpty()) {
@@ -146,10 +143,10 @@ class AndroidDocumentProcessor(
         return null
     }
 
-    fun generateDocumentBytes(
+    suspend fun generateDocumentBytes(
         documentResourceFile: String,
         headReplacements: Map<String, String>,
-        bodyParts: Map<String, List<String>>?
+        bodyParts: Map<BodyFieldType, List<String>>?
     ): ByteArray? {
         val templateBytes = DocumentEngine.getTemplateBytes(documentResourceFile) { path ->
             loadResource(context, path)
@@ -163,11 +160,11 @@ class AndroidDocumentProcessor(
         }
     }
 
-    fun processDocument(
+    suspend fun processDocument(
         input: InputStream,
         output: OutputStream,
         headReplacements: Map<String, String>,
-        bodyParts: Map<String, List<String>>?
+        bodyParts: Map<BodyFieldType, List<String>>?
     ) {
         DocumentEngine.processDocument(input, output, headReplacements, bodyParts)
     }

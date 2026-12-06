@@ -100,6 +100,7 @@
     <string name="form_error_empty_required">Заполните все обязательные поля</string>
     <string name="form_error_failed_deleting">Ошибка удаления</string>
     <string name="form_error_failed_exporting">Ошибка сохранения файла</string>
+    <string name="form_error_failed_exporting_details">Ошибка сохранения файла: %1$s</string>
     <string name="form_error_failed_init">Ошибка инициализации формы</string>
     <string name="form_error_failed_printing">Ошибка печати</string>
     <string name="form_error_failed_saving">Ошибка сохранения формы</string>

@@ -15,10 +15,11 @@ import docmanager.shared.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 
 enum class BodyFieldType(
+    val templateKey: String,
     val stringResource: StringResource
 ) {
-    NUMBER_SORTED(Res.string.body_field_number_sorted),
-    PRODUCTS(Res.string.body_field_products),
-    UNIT(Res.string.body_field_unit),
-    COUNT(Res.string.body_field_count),
+    NUMBER_SORTED("numberSorted", Res.string.body_field_number_sorted),
+    PRODUCTS("products", Res.string.body_field_products),
+    UNIT("unit", Res.string.body_field_unit),
+    COUNT("count", Res.string.body_field_count),
 }
