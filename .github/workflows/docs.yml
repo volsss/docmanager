@@ -97,9 +97,10 @@ jobs:
           
             pandoc --from=gfm \
               --reference-doc=docs/reference.docx \
-              --toc --toc-depth=2 \
               --metadata=toc-title="Содержание" \
+              --metadata=toc-depth=2 \
               --lua-filter=docs/alerts.lua \
+              --lua-filter=docs/static-toc.lua \
               --filter=mermaid-filter \
               --resource-path=".:$dir_name" \
               --output="$output_file" \
