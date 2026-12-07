@@ -42,6 +42,15 @@ local function remove_prefix(inlines, prefix)
   return result
 end
 
+local function prepend_label(inlines, kind)
+  table.insert(inlines, 1, pandoc.Space())
+  table.insert(
+    inlines,
+    1,
+    pandoc.Strong({ pandoc.Str((labels[kind] or kind) .. ":") })
+  )
+end
+
 function BlockQuote(el)
   if #el.content == 0 or el.content[1].t ~= "Para" then
     return nil
@@ -57,12 +66,13 @@ function BlockQuote(el)
 
   first.content = remove_prefix(first.content, "[!" .. kind .. "]")
 
-  table.insert(first.content, 1, pandoc.Space())
-  table.insert(
-    first.content,
-    1,
-    pandoc.Strong({ pandoc.Str((labels[kind] or kind) .. ":") })
-  )
+  if #first.content == 0 and el.content[2] and
+      (el.content[2].t == "Para" or el.content[2].t == "Plain") then
+    table.remove(el.content, 1)
+    first = el.content[1]
+  end
+
+  prepend_label(first.content, kind)
 
   return pandoc.Div(
     el.content,
@@ -70,4 +80,39 @@ function BlockQuote(el)
       ["custom-style"] = "Block Text"
     })
   )
+end
+
+function Div(el)
+  local kind
+
+  for _, class in ipairs(el.classes) do
+    local candidate = class:upper()
+    if supported[candidate] then
+      kind = candidate
+      break
+    end
+  end
+
+  if not kind then
+    return nil
+  end
+
+  if el.content[1] and el.content[1].t == "Div" and
+      el.content[1].classes[1] == "title" then
+    table.remove(el.content, 1)
+  end
+
+  local first = el.content[1]
+  if first and (first.t == "Para" or first.t == "Plain") then
+    prepend_label(first.content, kind)
+  else
+    table.insert(
+      el.content,
+      1,
+      pandoc.Para({ pandoc.Strong({ pandoc.Str((labels[kind] or kind) .. ":") }) })
+    )
+  end
+
+  el.attributes["custom-style"] = "Block Text"
+  return el
 end
