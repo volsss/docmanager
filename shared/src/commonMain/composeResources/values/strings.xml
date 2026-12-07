@@ -40,9 +40,7 @@
     <string name="connection_connect_button">Подключиться</string>
     <string name="connection_error_jdbc_empty">JDBC URL не может быть пустым</string>
     <string name="connection_error_ip_empty">IP адрес не может быть пустым</string>
-    <string name="connection_error_postgres_user_and_password_empty">Пользователь и пароль не могут быть пустыми для
-        PostgreSQL
-    </string>
+    <string name="connection_error_postgres_user_and_password_empty">Пользователь и пароль не могут быть пустыми для PostgreSQL</string>
     <string name="connection_error_url_driver_empty">URL и драйвер не могут быть пустыми</string>
     <string name="connection_error_failed">Не удалось подключиться</string>
     <string name="connection_input_driver">Драйвер *</string>
@@ -51,10 +49,10 @@
     <string name="connection_input_password">Пароль</string>
     <string name="connection_input_user">Пользователь</string>
     <string name="connection_title">docmanager</string>
-    <string name="connection_option_local">Локально</string>
-    <string name="connection_option_local_supporting">Локальная H2 база данных</string>
-    <string name="connection_option_remote">Удалённо</string>
-    <string name="connection_option_remote_supporting">Локальная или удалённая PostgreSQL</string>
+    <string name="connection_option_h2">H2</string>
+    <string name="connection_option_h2_supporting">Локальная H2 база данных</string>
+    <string name="connection_option_postgresql">PostgreSQL</string>
+    <string name="connection_option_postgresql_supporting">Локальная или удалённая PostgreSQL</string>
     <string name="connection_option_other">Другой</string>
     <string name="connection_option_other_supporting">Ручная настройка подключения</string>
 

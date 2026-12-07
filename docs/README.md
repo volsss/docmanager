@@ -65,7 +65,8 @@
 7. [Глава 6. ViewModel и состояние](Лабораторная%20работа%206/Глава%206.%20ViewModel%20и%20состояние.md)
 8. [Глава 7. Обработка документов](Лабораторная%20работа%206/Глава%207.%20Обработка%20документов.md)
 9. [Глава 8. Платформенные модули и запуск](Лабораторная%20работа%206/Глава%208.%20Платформенные%20модули%20и%20запуск.md)
-10. [Практическое задание](Лабораторная%20работа%206/Практическое%20задание.md)
+10. [Глава 9. PostgreSQL для Desktop](Лабораторная%20работа%206/Глава%209.%20PostgreSQL%20для%20Desktop.md)
+11. [Практическое задание](Лабораторная%20работа%206/Практическое%20задание.md)
 
 ## Список использованных источников
 
@@ -77,3 +78,6 @@
 6. JetBrains. Android | IntelliJ IDEA Documentation [Электронный ресурс]. — URL: https://www.jetbrains.com/help/idea/create-your-first-android-application.html (дата обращения: 07.12.2026).
 7. Android Developers. Update the IDE and SDK tools [Электронный ресурс]. — URL: https://developer.android.com/studio/intro/update (дата обращения: 07.12.2026).
 8. Android Developers. Create and manage virtual devices [Электронный ресурс]. — URL: https://developer.android.com/studio/run/managing-avds (дата обращения: 07.12.2026).
+9. PostgreSQL Global Development Group. PostgreSQL для Windows [Электронный ресурс]. — URL: https://www.postgresql.org/download/windows/ (дата обращения: 07.12.2026).
+10. PostgreSQL Global Development Group. CREATE TABLE [Электронный ресурс]. — URL: https://www.postgresql.org/docs/current/sql-createtable.html (дата обращения: 07.12.2026).
+11. PostgreSQL Global Development Group. Ограничения целостности [Электронный ресурс]. — URL: https://www.postgresql.org/docs/current/ddl-constraints.html (дата обращения: 07.12.2026).

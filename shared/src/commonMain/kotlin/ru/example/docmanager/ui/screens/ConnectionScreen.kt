@@ -145,8 +145,8 @@ fun ConnectionContent(
                         selected = connectionType == ConnectionType.LOCAL,
                         onClick = { onConnectionTypeChanged(ConnectionType.LOCAL) },
                         iconPolygon = MaterialShapes.Circle,
-                        supportingText = stringResource(Res.string.connection_option_local_supporting),
-                        text = stringResource(Res.string.connection_option_local)
+                        supportingText = stringResource(Res.string.connection_option_h2_supporting),
+                        text = stringResource(Res.string.connection_option_h2)
                     )
                     ConnectionOption(
                         index = 1,
@@ -155,8 +155,8 @@ fun ConnectionContent(
                         onClick = { onConnectionTypeChanged(ConnectionType.REMOTE) },
                         iconPolygon = MaterialShapes.Gem,
                         iconColor = MaterialTheme.colorScheme.tertiary,
-                        supportingText = stringResource(Res.string.connection_option_remote_supporting),
-                        text = stringResource(Res.string.connection_option_remote)
+                        supportingText = stringResource(Res.string.connection_option_postgresql_supporting),
+                        text = stringResource(Res.string.connection_option_postgresql)
                     )
                     ConnectionOption(
                         index = 2,
