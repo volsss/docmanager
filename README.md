@@ -1,7 +1,7 @@
 # docmanager
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-purple)
-![Compose Multiplatform](https://img.shields.io/badge/Compose-1.11.1-blue)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple)
+![Compose Multiplatform](https://img.shields.io/badge/Compose-1.12.2-blue)
 ![License](https://img.shields.io/badge/License-GNU%20GPL-green)
 
 **`docmanager`** — это учебный проект и практическое руководство по разработке
@@ -12,10 +12,8 @@
 
 ### Цель проекта 
 
-Создание многоплатформенного приложения (поддерживающего Android и Desktop JVM), 
-демонстрирующего полный цикл разработки документ-ориентированных систем: от 
-проектирования базы данных и моделей до реализации пользовательских форм и 
-автоматизации генерации документов.
+Показать на примере `docmanager` путь от моделей и хранения данных до форм ввода и экспорта
+доверенностей в `.docx` для Android и Desktop JVM.
 
 ### Возможности
 
@@ -24,12 +22,12 @@
 - [X] Управление справочниками (организации, физические лица, поставщики и т. д.)
 - [X] Создание документов формата **Word** (`.docx`) из шаблона с использованием **Apache POI**
 - [X] Поддержка печати на **Desktop**
-- [X] Поддержка датабаз **H2** (embedded/in-memory) и **PostgreSQL**
+- [X] Поддержка баз данных **H2** (embedded/in-memory) и **PostgreSQL**
 - [X] Material 3 UI с **Compose Multiplatform**
 
 ## Требования
 
-- **JDK 11+** (рекомендуется JDK 17)
+- **JDK 17+** (минимальная версия для используемого Gradle)
 - **Android SDK** (для сборки Android-приложения)
 - **IntelliJ IDEA** (рекомендуется для разработки)
 
@@ -51,8 +49,8 @@
 
 | Модуль | Описание |
 |--------|---------|
-| [/shared](./shared) | Общий код (95% платформенно-независимый) |
-| [/shared/src/commonMain](./shared/src/commonMain) | Общий код для всех платформ |
+| [/shared](./shared) | Общий и платформенный код KMP |
+| [/shared/src/commonMain](./shared/src/commonMain) | Общие исходники; переносимость зависит от используемых библиотек |
 | [/shared/src/jvmMain](./shared/src/jvmMain) | JVM-специфичный код (AWT, печать) |
 | [/shared/src/androidMain](./shared/src/androidMain) | Android-специфичный код (MediaStore, Scoped Storage) |
 | [/desktopApp](./desktopApp) | Точка входа для Desktop-приложения |

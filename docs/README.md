@@ -1,10 +1,6 @@
 # docmanager
 
-**docmanager** — учебный проект и практическое руководство по разработке кроссплатформенного приложения на базе **Kotlin Multiplatform (KMP)** для управления документооборотом, на примере автоматизации работы с доверенностями.
-
-**Предмет исследования:** процессы автоматизации создания, обработки и учёта документов (на примере доверенностей) в гетерогенных программных средах.
-
-**Тема проекта:** разработка многоплатформенного приложения для автоматизации документооборота с использованием Kotlin Multiplatform на примере документа «Доверенность».
+**docmanager** — учебное приложение для создания и учёта доверенностей и руководство по его разработке на **Kotlin Multiplatform (KMP)**.
 
 ## Содержание
 
@@ -70,12 +66,10 @@
 9. [Глава 8. Платформенные модули и запуск](Лабораторная%20работа%206/Глава%208.%20Платформенные%20модули%20и%20запуск.md)
 10. [Практическое задание](Лабораторная%20работа%206/Практическое%20задание.md)
 
-## Литература
+## Список использованных источников
 
-| Ресурс               | Ссылка                                                                                         |
-|----------------------|------------------------------------------------------------------------------------------------|
-| **Kotlin**               | [kotlinlang.org](https://kotlinlang.org/docs/getting-started.html)                             |
-| **Kotlin Multiplatform** | [jetbrains.com/help](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html) |
-| **Jetpack Compose**      | [developer.android.com](https://developer.android.com/develop/ui/compose/documentation)        |
-| **PostgreSQL**           | [postgresql.org/docs](https://www.postgresql.org/docs/)                                        |
-| **H2 Database**          | [h2database.com](https://h2database.com/html/quickstart.html)                                  |
+1. Kotlin Documentation. Get started with Kotlin [Электронный ресурс]. — URL: https://kotlinlang.org/docs/getting-started.html (дата обращения: 07.12.2026).
+2. Kotlin Documentation. Get started with Kotlin Multiplatform [Электронный ресурс]. — URL: https://kotlinlang.org/docs/multiplatform/get-started.html (дата обращения: 07.12.2026).
+3. Android Developers. Jetpack Compose documentation [Электронный ресурс]. — URL: https://developer.android.com/develop/ui/compose/documentation (дата обращения: 07.12.2026).
+4. PostgreSQL Global Development Group. PostgreSQL Documentation [Электронный ресурс]. — URL: https://www.postgresql.org/docs/current/ (дата обращения: 07.12.2026).
+5. H2 Database Engine. Quickstart [Электронный ресурс]. — URL: https://h2database.com/html/quickstart.html (дата обращения: 07.12.2026).
