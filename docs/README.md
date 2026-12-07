@@ -9,8 +9,9 @@
 1. [Введение](Лабораторная%20работа%201/Введение.md)
 2. [Глава 1. Установка IDE](Лабораторная%20работа%201/Глава%201.%20Установка%20IDE.md)
 3. [Глава 2. Настройка IDE и плагинов](Лабораторная%20работа%201/Глава%202.%20Настройка%20IDE%20и%20плагинов.md)
-4. [Глава 3. Создание проекта](Лабораторная%20работа%201/Глава%203.%20Создание%20проекта.md)
-5. [Практическое задание](Лабораторная%20работа%201/Практическое%20задание.md)
+4. [Глава 3. Установка Android SDK и настройка эмулятора](Лабораторная%20работа%201/Глава%203.%20Установка%20Android%20SDK%20и%20настройка%20эмулятора.md)
+5. [Глава 4. Создание проекта на Kotlin](Лабораторная%20работа%201/Глава%204.%20Создание%20проекта%20на%20Kotlin.md)
+6. [Практическое задание](Лабораторная%20работа%201/Практическое%20задание.md)
 
 ### Лабораторная работа 2 — Знакомство с Kotlin
 
@@ -73,3 +74,6 @@
 3. Android Developers. Jetpack Compose documentation [Электронный ресурс]. — URL: https://developer.android.com/develop/ui/compose/documentation (дата обращения: 07.12.2026).
 4. PostgreSQL Global Development Group. PostgreSQL Documentation [Электронный ресурс]. — URL: https://www.postgresql.org/docs/current/ (дата обращения: 07.12.2026).
 5. H2 Database Engine. Quickstart [Электронный ресурс]. — URL: https://h2database.com/html/quickstart.html (дата обращения: 07.12.2026).
+6. JetBrains. Android | IntelliJ IDEA Documentation [Электронный ресурс]. — URL: https://www.jetbrains.com/help/idea/create-your-first-android-application.html (дата обращения: 07.12.2026).
+7. Android Developers. Update the IDE and SDK tools [Электронный ресурс]. — URL: https://developer.android.com/studio/intro/update (дата обращения: 07.12.2026).
+8. Android Developers. Create and manage virtual devices [Электронный ресурс]. — URL: https://developer.android.com/studio/run/managing-avds (дата обращения: 07.12.2026).
