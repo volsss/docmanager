@@ -18,6 +18,7 @@ val sharedModule = module {
     includes(
         dataModule,
         repositoryModule,
+        useCaseModule,
         viewModelModule,
         platformModule
     )

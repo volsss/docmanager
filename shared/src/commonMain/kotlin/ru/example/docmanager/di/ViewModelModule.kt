@@ -26,15 +26,7 @@ val viewModelModule = module {
     viewModelOf(::ConnectionViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::PowerOfAttorneyViewModel)
-
-    viewModel {
-        StartViewModel(
-            metadataRepository = get(),
-            databaseManager = get(),
-            documentRepositories = get(named("documents")),
-            referenceRepositories = get(named("references"))
-        )
-    }
+    viewModelOf(::StartViewModel)
 
     viewModel { params ->
         ReferenceViewModel(

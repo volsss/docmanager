@@ -20,21 +20,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import ru.example.docmanager.data.database.DatabaseManager
-import ru.example.docmanager.data.repositories.MetadataRepository
-import ru.example.docmanager.data.repositories.documents.BaseDocumentRepository
-import ru.example.docmanager.data.repositories.documents.DocumentRepository
-import ru.example.docmanager.data.repositories.references.BaseReferenceRepository
-import ru.example.docmanager.data.repositories.references.ReferenceRepository
-import ru.example.docmanager.domain.document.DocumentType
-import ru.example.docmanager.domain.reference.ReferenceType
+import ru.example.docmanager.domain.usecase.dashboard.GetDashboardSummaryUseCase
 
 class StartViewModel(
-    private val metadataRepository: MetadataRepository,
-    private val databaseManager: DatabaseManager,
-    private val documentRepositories: Map<DocumentType, BaseDocumentRepository>,
-    private val referenceRepositories: Map<ReferenceType, BaseReferenceRepository>
+    private val getDashboardSummary: GetDashboardSummaryUseCase
 ) : ViewModel() {
 
     val uiState: StateFlow<StartUiState>
@@ -54,51 +43,17 @@ class StartViewModel(
     private fun loadStats() {
         viewModelScope.launch {
             try {
-                val metadata = withContext(Dispatchers.IO) {
-                    metadataRepository.getMetadata()
-                }
-                val isConnected = databaseManager.isInitialized()
-
-                val db = TransactionManager.defaultDatabase
-                val (documentTypesCount, documentsCount) = if (isConnected && db != null) {
-                    val typesCount = documentRepositories.size
-                    val docsCount = withContext(Dispatchers.IO) {
-                        documentRepositories.values.sumOf { repo ->
-                            when (repo) {
-                                is DocumentRepository<*> -> repo.getAllDocuments().size
-                                else -> 0
-                            }
-                        }
-                    }
-                    typesCount to docsCount
-                } else {
-                    0 to 0
-                }
-
-                val (referenceTypesCount, referencesCount) = if (isConnected && db != null) {
-                    val typesCount = referenceRepositories.size
-                    val refsCount = withContext(Dispatchers.IO) {
-                        referenceRepositories.values.sumOf { repo ->
-                            when (repo) {
-                                is ReferenceRepository<*> -> repo.getItems().size
-                                else -> 0
-                            }
-                        }
-                    }
-                    typesCount to refsCount
-                } else {
-                    0 to 0
-                }
+                val summary = getDashboardSummary()
 
                 uiState.value = StartUiState(
-                    projectName = metadata.name,
-                    version = metadata.version,
-                    author = metadata.author,
-                    creationDate = metadata.creationDate,
-                    documentTypesCount = documentTypesCount,
-                    documentsCount = documentsCount,
-                    referenceTypesCount = referenceTypesCount,
-                    referencesCount = referencesCount,
+                    projectName = summary.projectName,
+                    version = summary.version,
+                    author = summary.author,
+                    creationDate = summary.creationDate,
+                    documentTypesCount = summary.documentTypesCount,
+                    documentsCount = summary.documentsCount,
+                    referenceTypesCount = summary.referenceTypesCount,
+                    referencesCount = summary.referencesCount,
                     isLoading = false,
                     isRefreshing = false
                 )
