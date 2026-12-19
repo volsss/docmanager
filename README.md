@@ -27,16 +27,18 @@
 
 ## Требования
 
-- **JDK 17+** (минимальная версия для используемого Gradle)
+- **JDK 17+** для запуска Gradle; Desktop-приложение использует JVM target 21.
+  Для его запуска нужен JDK 21+.
 - **Android SDK** (для сборки Android-приложения)
 - **IntelliJ IDEA** (рекомендуется для разработки)
 
 ## Сборка
 
-- Windows (MSI): `./gradlew :desktopApp:packageMsi`
+- Windows (MSI): `.\gradlew.bat :desktopApp:packageMsi`
 - macOS (DMG): `./gradlew :desktopApp:packageDmg`
 - Linux (DEB): `./gradlew :desktopApp:packageDeb`
-- Android APK: `./gradlew :androidApp:assembleRelease`
+- Android APK в Windows: `.\gradlew.bat :androidApp:assembleRelease`
+- Android APK в macOS/Linux: `./gradlew :androidApp:assembleRelease`
 
 ## Настройка базы данных
 
